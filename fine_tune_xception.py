@@ -1,11 +1,10 @@
 from keras.layers import Dense, GlobalAveragePooling2D, Dropout, Flatten, Activation
 from keras.models import Model
 from keras.utils import multi_gpu_model
-from config import n_class, multi_gpu_flag, gpus
 from keras import regularizers
 from keras.optimizers import Adam
 
-def fine_tune(base_model, method=0):
+def fine_tune(base_model, n_class, multi_gpu_flag=False, gpus=1, method=0):
 
     if method == 0:
         x = base_model.output

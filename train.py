@@ -17,6 +17,7 @@ from config import batch_size, epochs, inputshape, valid_data, train_data, proje
 from clr_callback import CyclicLR
 from evaluation import evaluate_train
 from model_visualize import plot_loss_accuracy
+
 def train_model(model, steps_per_epoch, nEpochs, trainGenerator, valGenerator, validation_steps, resultPath,
                 model_type='VGG16'):
 
@@ -66,10 +67,10 @@ if __name__ == "__main__":
     print(modelUntrained.summary())
 
     # load data
-    X, y = load_datasets(train_data)
+    X_train, y_train, X_val, y_val, X_test, y_test = load_datasets(train_data)
 
     # split dataset
-    X_train, X_val, y_train, y_val = train_test_split(X, y, test_size=0.20, random_state=seed)
+    # X_train, X_val, y_train, y_val = train_test_split(X, y, test_size=0.20, random_state=seed)
 
     print('Train Shape: {}'.format(X_train.shape))
     print('Valid  Shape: {}'.format(X_val.shape))

@@ -5,12 +5,42 @@ from keras.layers import Dense, BatchNormalization, Activation, Conv2D, MaxPooli
 from keras.models import Sequential
 from keras.optimizers import Adam
 from config import n_class, inputshape
+
+
 def freeze_layers(model, pos=10):
     for layer in model.layers[:pos]:
         layer.trainable = False
 
-def build_model(inputshape):
+def replace_intermediate_layer_in_keras(model, layer_id, new_layer):
+    from keras.models import Model
 
+    layers = [l for l in model.layers]
+
+    x = layers[0].output
+    for i in range(1, len(layers)):
+        if i == layer_id:
+            x = new_layer(x)
+        else:
+            x = layers[i](x)
+
+    new_model = Model(input=layers[0].input, output=x)
+    return new_model
+
+def insert_intermediate_layer_in_keras(model, layer_id, new_layer):
+    from keras.models import Model
+
+    layers = [l for l in model.layers]
+
+    x = layers[0].output
+    for i in range(1, len(layers)):
+        if i == layer_id:
+            x = new_layer(x)
+        x = layers[i](x)
+
+    new_model = Model(input=layers[0].input, output=x)
+    return new_model
+
+def build_model(inputshape):
     img_input = Input(shape=inputshape)
 
     # Block 1
@@ -122,13 +152,48 @@ def build_model(inputshape):
     model.summary()
     return model
 
-def model_define(modeltype, inputshape):
 
+def VGG_layer(inputshape):
+    model = Sequential()
+    model.add(Conv2D(64, (3, 3), input_shape=inputshape, padding='same', activation='relu'))
+    model.add(Conv2D(64, (3, 3), activation='relu', padding='same'))
+    model.add(MaxPooling2D(pool_size=(2, 2)))
+    model.add(BatchNormalization())
+    model.add(Dropout(0.2))
+
+    model.add(Conv2D(128, (3, 3), activation='relu', padding='same'))
+    model.add(Conv2D(128, (3, 3), activation='relu', padding='same'))
+    model.add(MaxPooling2D(pool_size=(2, 2)))
+    model.add(BatchNormalization())
+    model.add(Dropout(0.2))
+
+    model.add(Conv2D(256, (3, 3), activation='relu', padding='same'))
+    model.add(Conv2D(256, (3, 3), activation='relu', padding='same'))
+    model.add(Conv2D(256, (3, 3), activation='relu', padding='same'))
+    model.add(MaxPooling2D(pool_size=(2, 2)))
+    model.add(BatchNormalization())
+    model.add(Dropout(0.2))
+
+    model.add(Conv2D(512, (3, 3), activation='relu', padding='same'))
+    model.add(Conv2D(512, (3, 3), activation='relu', padding='same'))
+    model.add(Conv2D(512, (3, 3), activation='relu', padding='same'))
+    model.add(MaxPooling2D(pool_size=(2, 2)))
+    model.add(BatchNormalization())
+    model.add(Dropout(0.2))
+    model.add(Flatten())
+    model.add(Dense(n_class, activation='softmax'))
+    print('VGG layer created successfully...')
+
+    model.compile(optimizer=Adam(lr=0.00001), loss='categorical_crossentropy', metrics=['accuracy'])
+    return model
+
+def model_define(modeltype, inputshape):
     if modeltype == 'customize':
         model = build_model(inputshape)
         print('Model: define !')
     elif modeltype == 'EfficientNetB3':
-        model = efn.EfficientNetB3(include_top=False, weights='imagenet', input_tensor=None, input_shape=inputshape, pooling=None)
+        model = efn.EfficientNetB3(include_top=False, weights='imagenet', input_tensor=None, input_shape=inputshape,
+                                   pooling=None)
         freeze_layers(model)
         print('Model: EfficientNetB3, weights loaded!')
     elif modeltype == 'ResNet50':
@@ -144,7 +209,8 @@ def model_define(modeltype, inputshape):
         freeze_layers(model)
         print('Model: ResNet101, weights loaded!')
     elif modeltype == 'Xception':
-        model = applications.Xception(include_top=False, weights='imagenet', input_tensor=None, input_shape=inputshape, pooling=None)
+        model = applications.Xception(include_top=False, weights='imagenet', input_tensor=None, input_shape=inputshape,
+                                      pooling=None)
         freeze_layers(model)
         print('Model: Xception, weights loaded!')
     else:

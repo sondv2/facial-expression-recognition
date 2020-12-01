@@ -25,14 +25,13 @@ def normalize(value, min_val, max_val):
 
 
 def load_datasets(dataset=train_data, inputsize=inputsize):
-    X, Y = [], []
-    emotion_tag = {'angry': 0, 'disgust': 1, 'fear': 2, 'happy': 3, 'sad': 4, 'surprise': 5, 'neutral': 6}
+    x_train, y_train, x_val, y_val, x_test, y_test = [], [], [], [], [], []
     with open(dataset) as file:
         lines = file.readlines()
 
     for line in tqdm(lines[1:]):
         line = line.replace('"', '')
-        emotion, img = line.split(",")  # emotion(0-6),img(pixel data seperate by " ",usage:)
+        emotion, img, usage = line.split(",")  # emotion(0-6),img(pixel data seperate by " ",usage:)
         val = img.split(' ')  # pixel as number in a list
 
         pixels = np.array(val, 'float32')  # list becauses a numpy array
@@ -45,13 +44,23 @@ def load_datasets(dataset=train_data, inputsize=inputsize):
         reshaped_pixels = pixels.reshape(48, 48, 1)  # reshape into (48,48,1)
         emotion = to_categorical(emotion, n_class)
 
-        Y.append(emotion)
-        X.append(reshaped_pixels)
+        if 'Training' in usage:
+            y_train.append(emotion)
+            x_train.append(reshaped_pixels)
+        elif 'PublicTest' in usage:
+            y_val.append(emotion)
+            x_val.append(reshaped_pixels)
+        elif 'PrivateTest' in usage:
+            y_test.append(emotion)
+            x_test.append(reshaped_pixels)
 
-    Y = np.array(Y)
-    X = np.array(X)
-
-    return X, Y
+    y_train = np.array(y_train)
+    x_train = np.array(x_train)
+    y_val = np.array(y_val)
+    x_val = np.array(x_val)
+    y_test = np.array(y_test)
+    x_test = np.array(x_test)
+    return x_train, y_train, x_val, y_val, x_test, y_test
 
 
 def get_data_size(dataset):
